@@ -77,6 +77,7 @@ void Blur(uint3 id : SV_GroupThreadID, uint3 groupId : SV_GroupID)
 
     // Then, we read input texture :
     float4 inputColor = Input.Load(int3(outPixelCoord, 0));
+    
     // And perform copies into LDS
     uint idx = id.y * 8 + id.x;
     lds_cacheR[idx] = inputColor.x;

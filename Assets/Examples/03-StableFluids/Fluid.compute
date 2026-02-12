@@ -116,11 +116,14 @@ void Force(uint2 tid : SV_DispatchThreadID)
     {
         FluidInputData data = FluidInput[i];
         
+        // Bullshit-based composition of forces
         float2 pos = ((float2) tid) / dim;
         float d = distance(pos, data.position);
         float mask = step(d, data.radius);
         float l = length(data.velocity);
+        // Push outwards, when moving
         float2 expand = normalize(pos - data.position) * mask * l;
+        // Push outwards + based on velocity
         force += (mask * data.velocity) + (expand);
     }
 

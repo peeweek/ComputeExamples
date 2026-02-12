@@ -2,6 +2,7 @@
 // https://github.com/keijiro/StableFluids
 
 using System.IO.Enumeration;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.VFX;
@@ -11,7 +12,7 @@ namespace StableFluids
     public class Fluid : MonoBehaviour
     {
         // Read-Only Accessors
-        public int Resolution => _resolution;
+        public int Resolution => (int)_resolution;
 
         #region Editable attributes
         [Header("Simulation Input")]
@@ -19,8 +20,21 @@ namespace StableFluids
         [SerializeField] SphereCollider[] sphereColliders;
         [SerializeField] GridFollowPlayer gridFollowPlayer;
 
+        public enum SimulationResolution
+        {
+            _32 = 32,
+            _64 = 64,
+            _128 = 128,
+            _256 = 256,
+            _512 = 512,
+            _1024 = 1024,
+            _2048 = 2048,
+
+        }
+
+
         [Header("Simulation Properties")]
-        [SerializeField] int _resolution = 512;
+        [SerializeField] SimulationResolution _resolution = SimulationResolution._512;
         [SerializeField] float _viscosity = 1e-6f;
         [SerializeField] float _force = 300;
         [SerializeField] float _exponent = 200;
@@ -71,8 +85,8 @@ namespace StableFluids
             public const int Offset = 6;
         }
 
-        int ThreadCountX { get { return (_resolution + 7) / 8; } }
-        int ThreadCountY { get { return (_resolution * Screen.height / Screen.width + 7) / 8; } }
+        int ThreadCountX { get { return ((int)_resolution + 7) / 8; } }
+        int ThreadCountY { get { return ((int)_resolution + 7) / 8; } }
 
         int ResolutionX { get { return ThreadCountX * 8; } }
         int ResolutionY { get { return ThreadCountY * 8; } }
@@ -155,7 +169,7 @@ namespace StableFluids
         
         Vector2 ProjectTo2DGrid(Vector3 position, Vector3 gridPosition, float gridResolution, float gridStepSize)
         {
-            return new Vector2(position.x - gridPosition.x, position.z - gridPosition.z) / (this._resolution * gridFollowPlayer.GridStepSize);
+            return new Vector2(position.x - gridPosition.x, position.z - gridPosition.z) / ((int)_resolution * gridFollowPlayer.GridStepSize);
         }
 
         void UpdateData(int index, Collider collider, float deltaTime)
@@ -166,12 +180,12 @@ namespace StableFluids
             if (deltaTime == 0f) _previousPositions[index] = position;
 
             // Compute position in 2D
-            Vector2 pos2d = ProjectTo2DGrid(position,transform.position,this._resolution,gridFollowPlayer.GridStepSize);
+            Vector2 pos2d = ProjectTo2DGrid(position,transform.position, (int)_resolution,gridFollowPlayer.GridStepSize);
             pos2d.x = pos2d.x + 0.5f;
             pos2d.y = pos2d.y + 0.5f;
 
             // Compute velocity in 2D
-            Vector2 vel2d = ProjectTo2DGrid(_previousPositions[index] - position, Vector3.zero, this._resolution, gridFollowPlayer.GridStepSize);
+            Vector2 vel2d = ProjectTo2DGrid(_previousPositions[index] - position, Vector3.zero, (int)_resolution, gridFollowPlayer.GridStepSize);
             _previousPositions[index] = position;
 
             // Compute radius in 2D
@@ -181,7 +195,7 @@ namespace StableFluids
             else if (collider is SphereCollider)
                 radius = ((SphereCollider)collider).radius * collider.transform.localScale.x;
 
-            d.radius = this._radiusScale * radius / (this._resolution * gridFollowPlayer.GridStepSize);
+            d.radius = this._radiusScale * radius / ((int)_resolution * gridFollowPlayer.GridStepSize);
 
             // Only store velocity for update pass
             if (deltaTime > 0)
@@ -217,10 +231,10 @@ namespace StableFluids
 
         #region MonoBehaviour implementation
 
-        void OnValidate()
-        {
-            _resolution = Mathf.Max(_resolution, 8);
-        }
+        //void OnValidate()
+        //{
+        //    _resolution = Mathf.Max(_resolution, 8);
+        //}
 
         void Start()
         {
@@ -394,9 +408,9 @@ namespace StableFluids
             if(_vfx != null)
             {
                 _vfx.SetVector3("Position", transform.position);
-                float s = _resolution * gridFollowPlayer.GridStepSize;
+                float s = (int)_resolution * gridFollowPlayer.GridStepSize;
                 _vfx.SetVector3("Size", new Vector3(s, 0.1f, s));
-                _vfx.SetTexture("VelocityBuffer", VFB.V3);
+                _vfx.SetTexture("VelocityBuffer", VFB.V1);
             }
 
         }

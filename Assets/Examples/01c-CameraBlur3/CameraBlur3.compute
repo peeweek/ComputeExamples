@@ -1,0 +1,99 @@
+
+#pragma kernel BlurNonSeparable
+#pragma kernel BlurSeparable
+
+int TextureWidth;
+int TextureHeight;
+
+Texture2D<float4> CameraTexture;
+RWTexture2D<float4> Result;
+
+groupshared float4 lds[64];
+
+[numthreads(8, 8, 1)]
+void BlurNonSeparable(uint3 id : SV_GroupThreadID, uint3 groupId : SV_GroupID)
+{
+    uint lds_idx = id.x + id.y * 8;
+    
+    int2 outPixelCoord = groupId.xy * 4;
+    outPixelCoord += int2(id.x - 2, id.y - 2);
+
+    outPixelCoord.x = clamp(outPixelCoord.x, 0, TextureWidth - 1);
+    outPixelCoord.y = clamp(outPixelCoord.y, 0, TextureHeight - 1);
+    
+    
+    float4 input = CameraTexture.Load(int3(outPixelCoord, 0));
+    lds[lds_idx] = input;
+    
+    GroupMemoryBarrierWithGroupSync();
+    
+    
+    if (id.x > 1 && id.x < 6 && id.y > 1 && id.y < 6)
+    {
+        float4 out_color = 0.0;
+        
+        for (int i = id.x - 2; i <= id.x + 2; i++)
+            for (int j = id.y - 2; j <= id.y + 2; j++)
+            {
+                out_color += lds[i + j * 8];
+            }
+        
+        out_color /= 25.0;
+        Result[outPixelCoord] = out_color;
+    }
+    
+}
+
+
+[numthreads(8, 8, 1)]
+void BlurSeparable(uint3 id : SV_GroupThreadID, uint3 groupId : SV_GroupID)
+{
+    uint lds_idx = id.x + id.y * 8;
+    
+    int2 outPixelCoord = groupId.xy * 4;
+    outPixelCoord += int2(id.x - 2, id.y - 2);
+
+    outPixelCoord.x = clamp(outPixelCoord.x, 0, TextureWidth - 1);
+    outPixelCoord.y = clamp(outPixelCoord.y, 0, TextureHeight - 1);
+    
+    
+    float4 input = CameraTexture.Load(int3(outPixelCoord, 0));
+    lds[lds_idx] = input;
+    
+    GroupMemoryBarrierWithGroupSync();
+    
+    if (id.x > 1 && id.x < 6)
+    {
+        float4 out_color = 0.0;
+        
+        for (int i = id.x - 2; i <= id.x + 2; i++)
+        {
+            out_color += lds[i + id.y * 8];
+        }
+        
+        out_color /= 5.0;
+        lds[lds_idx] = out_color;
+    }
+    
+    GroupMemoryBarrierWithGroupSync();
+    
+    if (id.x > 1 && id.x < 6 && id.y > 1 && id.y < 6)
+    {
+        float4 out_color = 0.0;
+        
+        for (int j = id.y - 2; j <= id.y + 2; j++)
+        {
+            out_color += lds[id.x + j * 8];
+        }
+        
+        out_color /= 5.0;
+        Result[outPixelCoord] = out_color;
+    }
+    
+    
+    
+}
+
+
+
+
